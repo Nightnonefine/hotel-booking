@@ -303,3 +303,39 @@
     padding: 44px 0 28px;
   }
 }
+
+/* Navbar khi đã đăng nhập */
+.navbar__user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.navbar__email {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+@media (max-width: 860px) {
+  .navbar__user {
+    flex-direction: column;
+    align-items: stretch;
+    margin-top: 10px;
+    gap: 6px;
+  }
+
+  .navbar__email {
+    max-width: none;
+    padding: 8px 12px;
+  }
+
+  .navbar__user .navbar__cta {
+    margin: 0;
+  }
+}

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext.jsx'
 
 const links = [
   { to: '/', label: 'Trang chủ', end: true },
@@ -11,6 +12,14 @@ const links = [
 
 export default function Navbar() {
   const [open, setOpen] = useState(false)
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+
+  function handleLogout() {
+    setOpen(false)
+    logout()
+    navigate('/')
+  }
 
   return (
     <header className="navbar">
@@ -35,9 +44,20 @@ export default function Navbar() {
               {link.label}
             </NavLink>
           ))}
-          <Link to="/login" className="btn btn--primary navbar__cta" onClick={() => setOpen(false)}>
-            Đăng nhập
-          </Link>
+          {user ? (
+            <div className="navbar__user">
+              <Link to="/account" className="navbar__email" title={user.email} onClick={() => setOpen(false)}>
+                {user.email}
+              </Link>
+              <button type="button" className="btn btn--outline navbar__cta" onClick={handleLogout}>
+                Đăng xuất
+              </button>
+            </div>
+          ) : (
+            <Link to="/login" className="btn btn--primary navbar__cta" onClick={() => setOpen(false)}>
+              Đăng nhập
+            </Link>
+          )}
         </nav>
 
         <button

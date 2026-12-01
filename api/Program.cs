@@ -1,4 +1,6 @@
 using HotelBooking.Api.Data;
+using HotelBooking.Api.Models;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -9,6 +11,9 @@ builder.Services.AddSwaggerGen();
 
 // Chuỗi kết nối nằm trong appsettings.json -> ConnectionStrings:Default.
 // Database thật: SQL Server Express (instance SQLEXPRESS) chạy trên máy.
+// Băm mật khẩu PBKDF2 + salt ngẫu nhiên (có sẵn trong ASP.NET Core, không cần cài thêm gói).
+builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
+
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
 

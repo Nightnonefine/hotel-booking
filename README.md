@@ -33,7 +33,9 @@ npm run preview
 
 ```
 src/
-├── main.jsx                # Gắn BrowserRouter vào ứng dụng
+├── main.jsx                # Gắn BrowserRouter + AuthProvider vào ứng dụng
+├── context/AuthContext.jsx # user đăng nhập: state + localStorage, login/register/logout
+├── utils/validation.js     # validate form đăng ký / đăng nhập
 ├── App.jsx                 # Khai báo toàn bộ route
 ├── index.css               # Biến CSS, reset, class dùng chung (.btn, .field...)
 ├── components/
@@ -63,7 +65,10 @@ src/
 | `/hotels/:slug` | Chi tiết khách sạn | `useParams()` lấy slug từ URL |
 | `/about-us` | Giới thiệu | Ví dụ trong đề bài |
 | `/contact` | Liên hệ | Form demo |
-| `/login` | Đăng nhập | Giao diện demo |
+| `/login` | Đăng nhập | Gọi `POST /api/auth/login`, lưu user vào Context + localStorage |
+| `/register` | Đăng ký | Validate email/mật khẩu, gọi `POST /api/auth/register` |
+| `/account` | Tài khoản | Cần đăng nhập — hiển thị thông tin user từ Context |
+| `/admin/hotels` | Quản trị | Cần đăng nhập |
 | `*` | 404 | Bắt mọi URL không khớp route |
 
 ## Điều hướng
@@ -107,8 +112,46 @@ dotnet run            # http://localhost:5080/swagger
 Trang `/admin/hotels` gọi API qua axios (`src/services/api.js`), demo đủ GET/POST/PUT/DELETE.
 Test API: `python3 api/tests/smoke_test.py` (nếu có Python) hoặc thao tác trực tiếp trên Swagger.
 
+## Đăng ký / đăng nhập (bài tuần 3 — nhánh `week3-auth`)
+
+Kết hợp bài 1 (React) và bài 2 (API + SQL Server) thành luồng đăng ký → đăng nhập hoàn chỉnh.
+
+**Luồng**
+
+1. `/register`: nhập email, mật khẩu, nhập lại mật khẩu → validate ở client (`src/utils/validation.js`).
+2. Gửi `POST /api/auth/register` → server validate lại (`api/Dtos/AuthDtos.cs`), chuẩn hoá email (trim, chữ thường), băm mật khẩu bằng `PasswordHasher` (PBKDF2 + salt) rồi lưu vào bảng `Users`.
+3. Chuyển sang `/login` với email điền sẵn. `POST /api/auth/login` query `Users` theo email, so mật khẩu với chuỗi băm, cập nhật `LastLoginAt`.
+4. Thành công: `AuthContext` lưu user vào state **và** `localStorage` (key `azurestay.user`). Navbar hiện email + nút Đăng xuất; F5 vẫn giữ đăng nhập; đăng xuất ở tab khác thì tab này cũng cập nhật.
+5. `RequireAuth` chặn `/account`, `/admin/hotels` khi chưa đăng nhập, đưa về `/login` rồi quay lại đúng trang sau khi đăng nhập.
+
+**Quy tắc validate** (client và server giống nhau)
+
+| Ô | Quy tắc |
+|---|---|
+| Email | bắt buộc, đúng dạng `x@y.z`, tối đa 256 ký tự, chưa được đăng ký |
+| Mật khẩu | 8–64 ký tự, có cả chữ và số |
+| Nhập lại mật khẩu | khớp mật khẩu (chỉ ở client) |
+
+**Endpoint**
+
+| Method | Đường dẫn | Kết quả |
+|---|---|---|
+| POST | `/api/auth/register` | 201 user · 400 sai dữ liệu · 409 email đã tồn tại |
+| POST | `/api/auth/login` | 200 user · 400 thiếu dữ liệu · 401 sai email/mật khẩu |
+
+User trả về có dạng `{ id, email, createdAt, lastLoginAt }`, không bao giờ kèm `passwordHash`.
+
+**Cập nhật database** (thêm bảng `Users` qua migration `AddUsers`):
+
+```bash
+cd api
+dotnet ef database update
+```
+
+> Phần đăng nhập này chỉ lưu thông tin user ở trình duyệt, API quản trị chưa kiểm tra quyền. JWT để ở bước sau.
+
 ## Việc còn lại
 
 - Trang `/hotels` công khai vẫn dùng dữ liệu tĩnh, cần chuyển sang gọi API
-- Đăng nhập JWT cho admin / chủ khách sạn
+- Cấp JWT khi đăng nhập và bắt API quản trị kiểm tra token (hiện mới chặn ở phía React)
 - Đóng gói Docker + deploy hosting

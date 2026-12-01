@@ -9,6 +9,7 @@ public class AppDbContext : DbContext
 
     public DbSet<Hotel> Hotels => Set<Hotel>();
     public DbSet<Booking> Bookings => Set<Booking>();
+    public DbSet<User> Users => Set<User>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -19,6 +20,9 @@ public class AppDbContext : DbContext
             .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<Hotel>().HasIndex(h => h.City);
+
+        // Mỗi email chỉ một tài khoản; DB chặn luôn cả khi hai request đăng ký chạy song song.
+        modelBuilder.Entity<User>().HasIndex(u => u.Email).IsUnique();
 
         // SQL Server mặc định decimal(18,2); khai báo rõ để giá tiền không bị cắt.
         modelBuilder.Entity<Hotel>().Property(h => h.PricePerNight).HasPrecision(18, 2);

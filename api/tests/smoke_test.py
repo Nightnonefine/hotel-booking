@@ -1,6 +1,6 @@
 """Smoke test API: chạy khi server đang bật (dotnet run).
     python3 tests/smoke_test.py [base_url]
-Kiểm tra đủ GET/POST/PUT/DELETE cho /api/hotels và /api/bookings.
+Kiểm tra đủ GET/POST/PUT/DELETE cho /api/hotels, /api/bookings và đăng ký/đăng nhập /api/auth.
 """
 import json
 import sys
@@ -75,6 +75,27 @@ check("DELETE /hotels/{id} khi còn đơn -> 409", 409, call("DELETE", f"/hotels
 check("DELETE /bookings/{id}", 204, call("DELETE", f"/bookings/{booking_id}")[0])
 check("DELETE /hotels/{id}", 204, call("DELETE", f"/hotels/{hotel_id}")[0])
 check("GET /hotels/{id} đã xoá -> 404", 404, call("GET", f"/hotels/{hotel_id}")[0])
+
+# --- Đăng ký / đăng nhập (tuần 3) ---
+import uuid
+email = f"test_{uuid.uuid4().hex[:8]}@example.com"
+password = "matkhau123"
+
+check("POST /auth/register email sai -> 400", 400, call("POST", "/auth/register", {"email": "khong-phai-email", "password": password})[0])
+check("POST /auth/register mật khẩu ngắn -> 400", 400, call("POST", "/auth/register", {"email": email, "password": "abc1"})[0])
+check("POST /auth/register mật khẩu không có số -> 400", 400, call("POST", "/auth/register", {"email": email, "password": "chicochu"})[0])
+status, user = call("POST", "/auth/register", {"email": "  " + email.upper() + " ", "password": password})
+check("POST /auth/register", 201, status)
+check("email được chuẩn hoá về chữ thường", email, user and user.get("email"))
+check("response không chứa passwordHash", False, bool(user) and "passwordHash" in user)
+check("POST /auth/register trùng email -> 409", 409, call("POST", "/auth/register", {"email": email, "password": password})[0])
+
+status, logged = call("POST", "/auth/login", {"email": email.upper(), "password": password})
+check("POST /auth/login đúng", 200, status)
+check("login trả lastLoginAt", True, bool(logged and logged.get("lastLoginAt")))
+check("POST /auth/login sai mật khẩu -> 401", 401, call("POST", "/auth/login", {"email": email, "password": "saimatkhau1"})[0])
+check("POST /auth/login email chưa đăng ký -> 401", 401, call("POST", "/auth/login", {"email": "nobody_" + email, "password": password})[0])
+check("POST /auth/login thiếu mật khẩu -> 400", 400, call("POST", "/auth/login", {"email": email, "password": ""})[0])
 
 print(f"\n{ok} pass, {failed} fail")
 sys.exit(1 if failed else 0)
